@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Vehicle Parts Management</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark">VP</div><div><b>Parts Manager</b><small>Vehicle inventory system</small></div></div>
+    <nav>
+      <button class="nav-item active" data-view="collection"><span>▦</span> Data Collection</button>
+      <button class="nav-item" data-view="inventory"><span>▤</span> Shop Inventory</button>
+      <button class="nav-item" data-view="settings"><span>⚙</span> Settings</button>
+    </nav>
+    <div class="sidebar-bottom"><span class="status-dot"></span><span id="connection-label">Not connected</span></div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div><div class="eyebrow">WORKSPACE / <span id="crumb">DATA COLLECTION</span></div><h1 id="page-title">Data Collection</h1></div><div class="top-actions"><span class="sync-pill" id="sync-status">● Offline mode</span></div></header>
+    <section id="collection-view" class="view">
+      <div class="stats">
+        <div class="stat-card"><span>Total parts</span><b id="stat-parts">0</b><small>Rows in data collection</small></div>
+        <div class="stat-card"><span>Categories</span><b id="stat-categories">0</b><small>Available categories</small></div>
+        <div class="stat-card"><span>Inventory items</span><b id="stat-inventory">0</b><small>Added to shop inventory</small></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div><h2>Vehicle parts database</h2><p>Search by vehicle name or code, then filter the parts list.</p></div>
+          <div class="head-actions"><button class="btn btn-primary" id="add-part-btn">＋ Add new row</button></div>
+        </div>
+        <div class="toolbar">
+          <div class="search-wrap"><span>⌕</span><input id="collection-search" placeholder="Search vehicle name or code..."></div>
+          <select id="filter-brand"><option value="">All brands</option></select>
+          <select id="filter-category"><option value="">All categories</option></select>
+          <select id="filter-specialist"><option value="">Specialist (-)</option></select>
+          <select id="filter-position"><option value="">Position (-)</option></select>
+          <select id="bulk-status"><option value="">Update all products status…</option><option>Brand New</option><option>Recondition</option></select>
+          <button class="btn btn-light" id="clear-filters">Clear filters</button>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Vehicle name</th><th>Code</th><th>Brand</th><th>Vehicle type</th><th>Category</th><th>Specialist</th><th>Position</th><th>Color</th><th>Year</th><th>Status</th><th></th></tr></thead><tbody id="parts-body"><tr><td colspan="11" class="empty">Connect Supabase to load the vehicle parts database.</td></tr></tbody></table></div>
+        <div class="table-foot"><span id="collection-count">0 rows</span><div class="pager"><button id="prev-page">‹</button><span id="page-label">1 / 1</span><button id="next-page">›</button></div></div>
+      </div>
+    </section>
+    <section id="inventory-view" class="view hidden">
+      <div class="stats">
+        <div class="stat-card"><span>Stock records</span><b id="inv-stat-count">0</b><small>Unique inventory items</small></div>
+        <div class="stat-card"><span>Total quantity</span><b id="inv-stat-qty">0</b><small>Units in stock</small></div>
+        <div class="stat-card"><span>Stock value</span><b id="inv-stat-value">Rs. 0</b><small>Price × quantity</small></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div><h2>Shop inventory</h2><p>Each Data Collection product variant (Category, Specialist, Position, Color and Year) is listed separately. Delete removes only the Shop Inventory record; Data Collection is kept.</p></div><button class="btn btn-primary" id="export-inventory">⇩ Export Excel</button></div>
+        <div class="toolbar"><div class="search-wrap"><span>⌕</span><input id="inventory-search" placeholder="Search name or code..."></div><select id="inv-filter-brand"><option value="">All brands</option></select><select id="inv-filter-category"><option value="">All categories</option></select><select id="inv-filter-status" aria-label="Filter inventory by status"><option value="" selected>All statuses</option><option value="Recondition">Recondition</option><option value="Brand New">Brand New</option></select></div>
+        <div class="table-wrap"><table><thead><tr><th>Vehicle name</th><th>Code</th><th>Brand</th><th>Vehicle type</th><th>Category</th><th>Specialist</th><th>Position</th><th>Color</th><th>Year</th><th>Status</th><th>Price (Rs.)</th><th>Quantity</th><th>Notes</th><th></th></tr></thead><tbody id="inventory-body"><tr><td colspan="14" class="empty">No inventory items yet.</td></tr></tbody></table></div>
+        <div class="table-foot"><span id="inventory-count">0 items</span></div>
+      </div>
+    </section>
+    <section id="settings-view" class="view hidden">
+      <div class="panel settings-panel"><div class="panel-head"><div><h2>Supabase connection</h2><p>Create a Supabase project, then paste its Project URL and anon public key here.</p></div></div>
+        <div class="notice"><b>Important:</b> This version has no login. Anyone who can access the website can read and change its database. Use a private deployment or add authentication before using sensitive business data.</div>
+        <label>Project URL<input id="supabase-url" placeholder="https://your-project.supabase.co"></label>
+        <label>Anon public key<textarea id="supabase-key" rows="3" placeholder="Paste your Supabase anon / publishable key"></textarea></label>
+        <div class="setting-actions"><button class="btn btn-primary" id="connect-btn">Save & connect</button><button class="btn btn-light" id="disconnect-btn">Disconnect</button></div>
+        <div id="connection-message" class="helper">Connection details are saved in this browser only.</div>
+        <hr><h3>Database setup</h3><p>Run <b>supabase-schema.sql</b> in Supabase → SQL Editor before connecting.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="part-dialog"><form method="dialog" id="part-form"><div class="dialog-head"><div><h2 id="part-dialog-title">Add vehicle part</h2><p>Enter the vehicle and part details.</p></div><button class="icon-btn" value="cancel">×</button></div>
+  <input type="hidden" id="part-id">
+  <div class="form-grid">
+    <label>Vehicle name<input id="p-name" required placeholder="Toyota Aqua"></label><label>Code<input id="p-code" placeholder="NHP10"></label>
+    <label>Brand<select id="p-brand"><option value="">Select brand</option></select><button type="button" class="link-btn" data-custom="brand">＋ New Custom Value</button><button type="button" class="link-btn delete-option" data-delete-option="brand">× Delete custom value</button></label><label>Vehicle type<select id="p-vehicle"><option value="">-</option><option>Car</option><option>Bike</option><option>Van</option><option>Other</option></select><button type="button" class="link-btn" data-custom="vehicle">＋ New Custom Value</button><button type="button" class="link-btn delete-option" data-delete-option="vehicle">× Delete custom value</button></label>
+    <div id="master-fields" class="form-grid">
+      <label id="category-field">Category<select id="p-category" required><option value="">Select category</option></select><button type="button" class="link-btn" data-custom="category">＋ New Custom Value</button><button type="button" class="link-btn delete-option" data-delete-option="category">× Delete custom value</button></label>
+      <label id="specialist-field" class="hidden">Specialist<select id="p-specialist"><option value="">-</option></select><button type="button" class="link-btn" data-custom="specialist">＋ New Custom Value</button><button type="button" class="link-btn delete-option" data-delete-option="specialist">× Delete custom value</button></label>
+      <label id="position-field" class="hidden">Position<select id="p-position"><option value="">-</option></select><button type="button" class="link-btn" data-custom="position">＋ New Custom Value</button><button type="button" class="link-btn delete-option" data-delete-option="position">× Delete custom value</button></label>
+      <label id="color-field">Color<select id="p-color"><option value="">-</option></select><button type="button" class="link-btn" data-custom="color">＋ New Custom Value</button><button type="button" class="link-btn delete-option" data-delete-option="color">× Delete custom value</button></label>
+      <label id="year-field">Year<select id="p-year"><option value="">-</option></select><small class="helper">Years saved for this Vehicle Code appear here.</small><button type="button" class="link-btn" data-custom="year">＋ Add Year for this Product</button><button type="button" class="link-btn delete-option" data-delete-option="year">× Delete custom year</button></label>
+      <label>Status<select id="p-status"><option>Recondition</option><option>Brand New</option></select></label>
+    </div><p id="edit-note" class="helper hidden">Edit mode: If Code or any of the five variant fields changes, a new product record is created and the original record is kept.</p>
+  </div>
+  <div class="dialog-actions"><button class="btn btn-light" value="cancel">Cancel</button><button class="btn btn-primary" id="save-part" value="ok">Save row</button></div>
+</form></dialog>
+
+<dialog id="inventory-dialog" class="inventory-dialog"><form method="dialog" id="inventory-form"><div class="dialog-head inventory-dialog-head"><div><span class="dialog-eyebrow">STOCK MANAGEMENT</span><h2>Add to shop inventory</h2><p id="inventory-item-title"></p></div><button class="icon-btn" value="cancel" aria-label="Close">×</button></div>
+  <input type="hidden" id="inv-part-id"><div class="inventory-product-preview"><div class="preview-heading"><span class="preview-icon">▦</span><div><b>Product details</b><small>Saved as separate inventory columns</small></div></div><div class="inventory-detail-grid" id="inventory-detail-grid"></div></div>
+  <div class="inventory-entry-grid"><label>Price (Rs.)<input id="inv-price" type="number" min="0" step="0.01" placeholder="Optional"></label>
+  <label>Quantity<div class="quantity-control"><button type="button" id="qty-minus">−</button><input id="inv-quantity" type="number" min="0" value="1" required><button type="button" id="qty-plus">＋</button></div></label></div>
+  <label class="inventory-note-label">Note<textarea id="inv-note" rows="3" placeholder="Add an optional note"></textarea></label>
+  <div class="dialog-actions"><button class="btn btn-light" value="cancel">Cancel</button><button class="btn btn-primary" id="save-inventory" value="ok">Add to inventory</button></div>
+</form></dialog>
+<div id="toast" role="status"></div>
+<script src="vehicle-parts-data.js"></script>
+<script src="vehicle-years.js"></script>
+<script src="app.js"></script>
+</body></html>
